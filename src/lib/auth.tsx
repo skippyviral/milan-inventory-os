@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { User } from '../../shared/types';
-import { api, setUnauthorizedHandler } from './api';
+import { setUnauthorizedHandler } from './api';
 
 interface AuthContextValue {
   user: User | null;
@@ -10,6 +10,29 @@ interface AuthContextValue {
   refresh: () => Promise<void>;
 }
 
+const STORAGE_KEY = 'milan_demo_user';
+
+const DEMO_USERS: Array<{ password: string; user: User }> = [
+  {
+    password: 'Milan@2027',
+    user: {
+      id: 'demo-admin',
+      name: 'Administrator',
+      email: 'admin@milan.in',
+      role: 'admin',
+    } as User,
+  },
+  {
+    password: 'Staff@2027',
+    user: {
+      id: 'demo-staff',
+      name: 'Operator',
+      email: 'staff@milan.in',
+      role: 'staff',
+    } as User,
+  },
+];
+
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -18,8 +41,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
-      const res = await api<{ user: User }>('/auth/me');
-      setUser(res.user);
+      const saved = localStorage.getItem(STORAGE_KEY);
+      setUser(saved ? (JSON.parse(saved) as User) : null);
     } catch {
       setUser(null);
     } finally {
@@ -32,22 +55,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   useEffect(() => {
-    setUnauthorizedHandler(() => setUser(null));
+    setUnauthorizedHandler(() => {
+      localStorage.removeItem(STORAGE_KEY);
+      setUser(null);
+    });
     return () => setUnauthorizedHandler(null);
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
-    const res = await api<{ user: User }>('/auth/login', { method: 'POST', body: { email, password } });
-    setUser(res.user);
-    return res.user;
+    const normalizedEmail = email.trim().toLowerCase();
+    const match = DEMO_USERS.find(
+      (entry) => entry.user.email.toLowerCase() === normalizedEmail && entry.password === password
+    );
+
+    if (!match) {
+      throw new Error('Invalid email or password.');
+    }
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(match.user));
+    setUser(match.user);
+    return match.user;
   }, []);
 
   const logout = useCallback(async () => {
-    try {
-      await api('/auth/logout', { method: 'POST', body: {} });
-    } catch {
-      /* even if the call fails, clear local state */
-    }
+    localStorage.removeItem(STORAGE_KEY);
     setUser(null);
   }, []);
 
