@@ -1,0 +1,17 @@
+node_modules
+dist
+data
+.git
+.github
+.env
+.env.*
+!.env.example
+e2e-screenshots
+playwright-report
+test-results
+*.log
+*.db
+*.db-shm
+*.db-wal
+.DS_Store
+Thumbs.db
