@@ -44,10 +44,14 @@ const now = new Date().toISOString();
 const today = now.slice(0, 10);
 
 const MOCK_STOCK: StockSpec[] = [
+  { material: 'HDPE', mesh: 40, onHandMtr: 180, reorderLevelMtr: 100, avgRate: 94, value: 16920, status: 'in_stock', updatedAt: now },
+  { material: 'HDPE', mesh: 80, onHandMtr: 420, reorderLevelMtr: 100, avgRate: 109, value: 45780, status: 'in_stock', updatedAt: now },
+  { material: 'HDPE', mesh: 100, onHandMtr: 380, reorderLevelMtr: 100, avgRate: 118, value: 44840, status: 'in_stock', updatedAt: now },
+  { material: 'HDPE', mesh: 200, onHandMtr: 240, reorderLevelMtr: 100, avgRate: 136, value: 32640, status: 'in_stock', updatedAt: now },
   { material: 'Nylon', mesh: 150, onHandMtr: 620, reorderLevelMtr: 200, avgRate: 205, value: 127100, status: 'in_stock', updatedAt: now },
-  { material: 'Polyester', mesh: 120, onHandMtr: 450, reorderLevelMtr: 150, avgRate: 165, value: 74250, status: 'in_stock', updatedAt: now },
-  { material: 'HDPE', mesh: 80, onHandMtr: 90, reorderLevelMtr: 120, avgRate: 140, value: 12600, status: 'low', updatedAt: now },
   { material: 'Nylon', mesh: 100, onHandMtr: 0, reorderLevelMtr: 100, avgRate: 190, value: 0, status: 'out', updatedAt: now },
+  { material: 'Polyester', mesh: 120, onHandMtr: 450, reorderLevelMtr: 150, avgRate: 165, value: 74250, status: 'in_stock', updatedAt: now },
+  { material: 'PP', mesh: 80, onHandMtr: 90, reorderLevelMtr: 120, avgRate: 140, value: 12600, status: 'low', updatedAt: now },
 ];
 
 const MOCK_SUPPLIERS: Supplier[] = [
@@ -75,9 +79,9 @@ const MOCK_ACTIVITY: ActivityItem[] = [
 
 const MOCK_DASHBOARD: DashboardData = {
   kpis: {
-    onHandMtr: 1160,
-    stockValue: 213950,
-    specCount: 4,
+    onHandMtr: 2380,
+    stockValue: 354130,
+    specCount: MOCK_STOCK.length,
     todayIncomingMtr: 300,
     todayIncomingCount: 1,
     todayOutgoingMtr: 120,
@@ -89,9 +93,10 @@ const MOCK_DASHBOARD: DashboardData = {
     monthOutgoingMtr: 120,
   },
   materialSummary: [
-    { material: 'Nylon', qtyMtr: 620, value: 127100, specs: 2, share: 53 },
-    { material: 'Polyester', qtyMtr: 450, value: 74250, specs: 1, share: 39 },
-    { material: 'HDPE', qtyMtr: 90, value: 12600, specs: 1, share: 8 },
+    { material: 'HDPE', qtyMtr: 1220, value: 140180, specs: 4, share: 51 },
+    { material: 'Nylon', qtyMtr: 620, value: 127100, specs: 2, share: 26 },
+    { material: 'Polyester', qtyMtr: 450, value: 74250, specs: 1, share: 19 },
+    { material: 'PP', qtyMtr: 90, value: 12600, specs: 1, share: 4 },
   ],
   stock: MOCK_STOCK,
   attention: MOCK_STOCK.filter((s) => s.status !== 'in_stock'),
@@ -135,7 +140,21 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
   if (cleanPath.startsWith('/dashboard')) return MOCK_DASHBOARD as T;
 
   // Stock & Movements
-  if (cleanPath.startsWith('/stock')) return { items: MOCK_STOCK, stock: MOCK_STOCK, movements: MOCK_MOVEMENTS } as T;
+  if (cleanPath.startsWith('/stock')) {
+    return {
+      items: MOCK_STOCK,
+      stock: MOCK_STOCK,
+      specs: MOCK_STOCK,
+      rows: MOCK_STOCK,
+      data: MOCK_STOCK,
+      movements: MOCK_MOVEMENTS,
+      materials: ['HDPE', 'Nylon', 'Polyester', 'PP'],
+      materialSummary: MOCK_DASHBOARD.materialSummary,
+      summary: MOCK_DASHBOARD.materialSummary,
+      kpis: MOCK_DASHBOARD.kpis,
+      attention: MOCK_STOCK.filter((s) => s.status !== 'in_stock'),
+    } as T;
+  }
   if (cleanPath.startsWith('/movements')) return { items: MOCK_MOVEMENTS, movements: MOCK_MOVEMENTS } as T;
 
   // Receipts & Dispatches
